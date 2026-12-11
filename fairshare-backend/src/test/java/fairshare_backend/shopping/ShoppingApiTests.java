@@ -81,6 +81,51 @@ class ShoppingApiTests {
     }
 
     @Test
+    void retriesUseNormalizedItemDetailsAndRequireTheOriginalCreator() throws Exception {
+        UUID id = UUID.randomUUID();
+        add(id, " Bread ").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Bread"));
+        setChecked(shared, id, "roommate", true).andExpect(status().isOk());
+
+        add(id, "Bread").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.checked").value(true));
+        mvc.perform(post(shared).header("Authorization", "Bearer roommate")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"id":"%s","name":"Bread","category":"Grocery"}
+                        """.formatted(id)))
+                .andExpect(status().isConflict());
+
+        mvc.perform(get(shared).header("Authorization", "Bearer owner"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].addedByUserId").value(owner.toString()))
+                .andExpect(jsonPath("$[0].checked").value(true));
+    }
+
+    @Test
+    void keepsItemsWithTheSameIdIndependentAcrossHouseholds() throws Exception {
+        UUID id = UUID.randomUUID();
+        add(id, "Bread").andExpect(status().isCreated());
+        mvc.perform(post(otherHousehold).header("Authorization", "Bearer roommate")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"id":"%s","name":"Apples"}
+                        """.formatted(id)))
+                .andExpect(status().isCreated());
+        setChecked(otherHousehold, id, "roommate", true).andExpect(status().isOk());
+
+        mvc.perform(get(shared).header("Authorization", "Bearer roommate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Bread"))
+                .andExpect(jsonPath("$[0].checked").value(false));
+        mvc.perform(get(otherHousehold).header("Authorization", "Bearer roommate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].name").value("Apples"))
+                .andExpect(jsonPath("$[0].checked").value(true));
+    }
+
+    @Test
     void blocksNonmembersAndKeepsShoppingItemsInTheirOwnHouseholds() throws Exception {
         UUID id = UUID.randomUUID();
         add(id, "Bread").andExpect(status().isCreated());

@@ -204,6 +204,45 @@ class ExpenseApiTests {
     }
 
     @Test
+    void rejectsReimbursementForPayersOwnShareAndExcludedRoommates() throws Exception {
+        String location = create(customSplit(payer, "10.00")).andExpect(status().isCreated())
+                .andReturn().getResponse().getHeader("Location");
+
+        mvc.perform(post(location + "/shares/" + payer + "/payments")
+                .header("Authorization", "Bearer payer").contentType("application/json")
+                .content("""
+                        {"paymentId":"%s","amount":1}
+                        """.formatted(UUID.randomUUID())))
+                .andExpect(status().isBadRequest());
+        pay(location, "payer", UUID.randomUUID(), "1.00").andExpect(status().isNotFound());
+        assertEquals(0, jdbc.queryForObject("select count(*) from public.expense_payments where expense_id = ?",
+                Integer.class, UUID.fromString(location.substring(location.lastIndexOf('/') + 1))));
+    }
+
+    @Test
+    void netsBalancesWhenBothRoommatesHavePaidForExpenses() throws Exception {
+        create("""
+                {"description":"Groceries","amount":20}
+                """).andExpect(status().isCreated());
+        mvc.perform(post(base).header("Authorization", "Bearer roommate").contentType("application/json")
+                .content("""
+                        {"description":"Cleaning supplies","amount":6}
+                        """)).andExpect(status().isCreated());
+
+        String path = base.substring(0, base.lastIndexOf('/')) + "/balances";
+        mvc.perform(get(path).header("Authorization", "Bearer roommate"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].userId").value(payer.toString()))
+                .andExpect(jsonPath("$[0].owes").value(3))
+                .andExpect(jsonPath("$[0].owed").value(10))
+                .andExpect(jsonPath("$[0].net").value(7))
+                .andExpect(jsonPath("$[1].userId").value(roommate.toString()))
+                .andExpect(jsonPath("$[1].owes").value(10))
+                .andExpect(jsonPath("$[1].owed").value(3))
+                .andExpect(jsonPath("$[1].net").value(-7));
+    }
+
+    @Test
     void balancesIncludeAllExpensesAndReflectPartialReimbursements() throws Exception {
         String location = create("""
                 {"description":"Groceries","amount":60,"spentOn":"2026-01-01"}

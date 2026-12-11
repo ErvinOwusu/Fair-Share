@@ -1,8 +1,10 @@
 package fairshare_backend.households;
 
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.util.UUID;
@@ -11,6 +13,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -27,6 +30,47 @@ class HouseholdDetailsApiTests {
     @Autowired HouseholdService households;
     @Autowired JdbcTemplate jdbc;
     @MockitoBean SupabaseAuthClient auth;
+
+    @Test
+    void createsHouseholdForAuthenticatedUserAndListsOnlyTheirMemberships() throws Exception {
+        UUID user = UUID.randomUUID();
+        UUID otherOwner = UUID.randomUUID();
+        var shared = households.create("Shared Home", otherOwner);
+        households.create("Private Home", otherOwner);
+        jdbc.update("insert into household_members (household_id, user_id) values (?, ?)", shared.id(), user);
+        when(auth.requireUserId("Bearer user")).thenReturn(user);
+
+        mvc.perform(post("/api/households").header("Authorization", "Bearer user")
+                .contentType(MediaType.APPLICATION_JSON).content("""
+                        {"name":"  New Home  "}
+                        """))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.name").value("New Home"))
+            .andExpect(jsonPath("$.ownerUserId").value(user.toString()))
+            .andExpect(jsonPath("$.memberUserIds.length()").value(1))
+            .andExpect(jsonPath("$.memberUserIds[0]").value(user.toString()));
+
+        mvc.perform(get("/api/households").header("Authorization", "Bearer user"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[*].name", containsInAnyOrder("New Home", "Shared Home")));
+    }
+
+    @Test
+    void returnsBadRequestForInvalidHouseholdNamesWithoutCreatingMemberships() throws Exception {
+        UUID user = UUID.randomUUID();
+        when(auth.requireUserId("Bearer user")).thenReturn(user);
+
+        for (String body : new String[] {"{}", "{\"name\":\"   \"}",
+                "{\"name\":\"%s\"}".formatted("a".repeat(101))}) {
+            mvc.perform(post("/api/households").header("Authorization", "Bearer user")
+                    .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isBadRequest());
+        }
+
+        mvc.perform(get("/api/households").header("Authorization", "Bearer user"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.length()").value(0));
+    }
 
     @Test
     void ownerAndMemberCanReadHouseholdDetails() throws Exception {

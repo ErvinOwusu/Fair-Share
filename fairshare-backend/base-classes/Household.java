@@ -1,9 +1,12 @@
+package com.fairshare.prototype;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import Member;
-import Expense; 
 
+/**
+ * Prototype of a household with members and expenses.
+ */
 public class Household {
     private String id;
     private String name;
@@ -17,7 +20,6 @@ public class Household {
         this.expenses = new ArrayList<>();
     }
 
-    //invite
     public void addMember(Member member) {
         if (!members.contains(member)) {
             members.add(member);
@@ -28,17 +30,31 @@ public class Household {
         if (members.contains(expense.getPayer())) {
             expenses.add(expense);
         } else {
-            throw new IllegalArgumentException("Expense payer must be an active member of this household.");
+            throw new IllegalArgumentException(
+                    "Expense payer must be an active member of this"
+                    + " household.");
         }
     }
 
+    public String getId() {
+        return id;
+    }
 
-    public String getId() { return id; }
-    public String getName() { return name; }
-    public void setName(String name) { this.name = name; }
-    
-    public List<Member> getMembers() { return members; }
-    public List<Expense> getExpenses() { return expenses; }
+    public String getName() {
+        return name;
+    }
+
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public List<Member> getMembers() {
+        return members;
+    }
+
+    public List<Expense> getExpenses() {
+        return expenses;
+    }
 
     @Override
     public String toString() {

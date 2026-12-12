@@ -16,8 +16,8 @@ For a quick walkthrough, open **Log in → View demo household** to reach the sa
 | Account screens | [Login](fairshare_site/login.html), [signup](fairshare_site/signup.html), [auth script](fairshare_site/auth.mjs), [auth client](fairshare_site/auth-client.mjs) | The forms call the Java API. Auth client handles the requests and stores the sign-in session in the browser. |
 | Dashboard and household pages | [Dashboard](fairshare_site/dashboard.html), [shared styles](fairshare_site/styles.css) | Dashboard, balances, bills, and activity use the selected household after sign-in. Bills shows outstanding shares for the current user, and activity shows recorded expenses and reimbursements. |
 | Inventory | [Inventory page](fairshare_site/inventory.html), [inventory script](fairshare_site/inventory.mjs), [guest storage](fairshare_site/inventory-store.mjs) | Lists items, adds items, and adjusts quantities. Signed-in users use the household inventory API. Guest inventory is saved in the browser. |
-| Shopping list | [Shopping list page](fairshare_site/shopping-list.html), [shopping API](fairshare-backend/src/main/java/fairshare_backend/shopping) | Household members can add items, see who added them, and save or undo check-offs. Inventory can add items to the same list. Guests have a separate browser-local list. |
-| Java API | [auth](fairshare-backend/src/main/java/fairshare_backend/auth), [households](fairshare-backend/src/main/java/fairshare_backend/households), [inventory](fairshare-backend/src/main/java/fairshare_backend/inventory), [expenses](fairshare-backend/src/main/java/fairshare_backend/expenses) | Handles account access, household management, inventory, and shared expenses. |
+| Shopping list | [Shopping list page](fairshare_site/shopping-list.html), [shopping API](fairshare-backend/src/main/java/com/fairshare/shopping) | Household members can add items, see who added them, and save or undo check-offs. Inventory can add items to the same list. Guests have a separate browser-local list. |
+| Java API | [auth](fairshare-backend/src/main/java/com/fairshare/auth), [households](fairshare-backend/src/main/java/com/fairshare/households), [inventory](fairshare-backend/src/main/java/com/fairshare/inventory), [expenses](fairshare-backend/src/main/java/com/fairshare/expenses) | Handles account access, household management, inventory, and shared expenses. |
 | Database | [Supabase migrations](supabase/migrations) | SQL defines the PostgreSQL tables for households, memberships, invitations, inventory, and expenses. |
 | Tests and team docs | [Frontend tests](fairshare/tests), [backend tests](fairshare-backend/src/test), [team agreement](docs/TEAM%20AGREEMENT.md) | Checks key behaviors and documents how the team works together. |
 
@@ -218,6 +218,8 @@ when fully repaid. Activity uses the time an expense or reimbursement was record
 so a backdated purchase still appears when it was added to FairShare.
 
 ### Build and tests
+
+See the [Java coding standard](docs/JAVA_STYLE.md) for backend and test contributions.
 
 From `fairshare-backend/`:
 

@@ -1,6 +1,11 @@
+package com.fairshare.prototype;
+
 import java.util.Objects;
 import java.util.UUID;
 
+/**
+ * Prototype of a household member with a stable identifier.
+ */
 public class Member {
     private String id;
     private String name;
@@ -12,15 +17,27 @@ public class Member {
         this.email = email;
     }
 
-    public String getId() { return id; }
-    public String getName() { return name; }
-    public String getEmail() { return email; }
+    public String getId() {
+        return id;
+    }
+
+    public String getName() {
+        return name;
+    }
+
+    public String getEmail() {
+        return email;
+    }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Member member = (Member) o;
+    public boolean equals(Object other) {
+        if (this == other) {
+            return true;
+        }
+        if (other == null || getClass() != other.getClass()) {
+            return false;
+        }
+        Member member = (Member) other;
         return Objects.equals(id, member.id);
     }
 
